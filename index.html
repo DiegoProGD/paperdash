@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<title>Paper Dash</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: #11151d;
+  color: white;
+  font-family: Arial, sans-serif;
+}
+
+/* Main layout */
+.container {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 25px;
+}
+
+.content {
+  max-width: 750px;
+}
+
+/* Small label */
+.tag {
+  display: inline-block;
+  padding: 9px 18px;
+  border: 1px solid #384253;
+  border-radius: 100px;
+  background: #1b2230;
+  color: #8de0c9;
+  font-size: 13px;
+  letter-spacing: 2px;
+
+  opacity: 0;
+  animation: fadeUp 0.8s ease forwards;
+}
+
+/* Title */
+.title {
+  font-size: clamp(55px, 12vw, 120px);
+  font-weight: 900;
+  letter-spacing: -5px;
+  line-height: 1;
+  margin: 25px 0;
+  color: #f4f6fa;
+
+  opacity: 0;
+  animation: fadeUp 0.9s ease 0.2s forwards;
+}
+
+/* Subtitle */
+.subtitle {
+  font-size: clamp(17px, 3vw, 23px);
+  color: #aeb8c8;
+  line-height: 1.6;
+  margin-bottom: 35px;
+
+  opacity: 0;
+  animation: fadeUp 0.9s ease 0.45s forwards;
+}
+
+/* Button container */
+.buttons {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px;
+
+  opacity: 0;
+  animation: fadeUp 0.9s ease 0.7s forwards;
+}
+
+/* Shared button styles */
+.button {
+  display: inline-block;
+  padding: 16px 30px;
+  border-radius: 10px;
+
+  text-decoration: none;
+  font-size: 17px;
+  font-weight: bold;
+
+  transition:
+    transform 0.2s,
+    background 0.2s,
+    border-color 0.2s;
+}
+
+.button:hover {
+  transform: translateY(-3px);
+}
+
+.button:active {
+  transform: scale(0.97);
+}
+
+/* Create button */
+.create-button {
+  background: #68d6b5;
+  color: #10251f;
+}
+
+.create-button:hover {
+  background: #8be5ca;
+}
+
+/* Demonlist button */
+.demonlist-button {
+  background: #1b2230;
+  color: #f4f6fa;
+  border: 1px solid #465166;
+}
+
+.demonlist-button:hover {
+  background: #293346;
+  border-color: #758198;
+}
+
+/* Footer */
+.footer {
+  position: absolute;
+  bottom: 25px;
+  width: 100%;
+  text-align: center;
+  color: #788396;
+  font-size: 13px;
+}
+
+/* Entrance animation */
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(25px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Mobile */
+@media (max-width: 600px) {
+
+  .title {
+    letter-spacing: -2px;
+  }
+
+  .subtitle {
+    font-size: 17px;
+  }
+
+  .buttons {
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .button {
+    width: 100%;
+    max-width: 280px;
+  }
+
+  .footer {
+    position: static;
+    padding-bottom: 20px;
+  }
+}
+
+/* Accessibility */
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+    opacity: 1 !important;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+  <div class="content">
+
+    <div class="tag">
+      THE PRECISION CHALLENGE
+    </div>
+
+    <h1 class="title">
+      PAPER DASH
+    </h1>
+
+    <p class="subtitle">
+      One path. One attempt. Infinite possibilities.
+      <br>
+      Create levels, master impossible corridors,
+      and push your precision to the limit.
+    </p>
+
+    <div class="buttons">
+
+      <!-- Create Level -->
+      <a
+        href="editor.html"
+        class="button create-button"
+      >
+        Create Level →
+      </a>
+
+      <!-- Demonlist -->
+      <a
+        href="https://example.com"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="button demonlist-button"
+      >
+        Demonlist ↗
+      </a>
+
+    </div>
+
+  </div>
+
+</div>
+
+<div class="footer">
+  PAPER DASH 2026
+</div>
+
+</body>
+</html>
