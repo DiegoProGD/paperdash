@@ -1,0 +1,996 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Paper Dash Studio V3</title>
+
+<style>
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: #101421;
+  color: #f4f6fc;
+  font-family: Arial, sans-serif;
+}
+
+header {
+  background: #1c2435;
+  padding: 18px;
+  border-bottom: 1px solid #3b4963;
+}
+
+h1 {
+  margin: 0;
+  font-size: 26px;
+}
+
+.subtitle {
+  color: #aebbd0;
+  margin-top: 5px;
+}
+
+main {
+  max-width: 1100px;
+  margin: auto;
+  padding: 15px;
+}
+
+.panel {
+  background: #1c2435;
+  border: 1px solid #3b4963;
+  padding: 14px;
+  border-radius: 12px;
+  margin-bottom: 12px;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 9px;
+}
+
+.toolbar + .toolbar {
+  margin-top: 12px;
+}
+
+button {
+  background: #303e57;
+  color: white;
+  border: 1px solid #53617a;
+  border-radius: 8px;
+  padding: 10px 13px;
+  cursor: pointer;
+}
+
+button.active {
+  outline: 2px solid #50e3bc;
+}
+
+button:disabled {
+  opacity: .4;
+}
+
+.primary {
+  background: #1dbb98;
+  color: #09251f;
+  font-weight: bold;
+}
+
+input[type="text"] {
+  background: #101827;
+  border: 1px solid #5a6881;
+  color: white;
+  padding: 9px;
+  border-radius: 8px;
+  max-width: 220px;
+}
+
+input[type="range"] {
+  accent-color: #50e3bc;
+  width: 160px;
+}
+
+label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+#selectedInfo {
+  color: #50e3bc;
+  font-weight: bold;
+}
+
+.canvas-container {
+  background: #283248;
+  padding: 10px;
+  border-radius: 12px;
+}
+
+#board {
+  width: 100%;
+  display: block;
+  background: white;
+  border-radius: 8px;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+#status {
+  color: #aebbd0;
+  font-size: 14px;
+}
+
+.instructions {
+  color: #aebbd0;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+#fileInput {
+  display: none;
+}
+
+@media print {
+  @page {
+    size: landscape;
+    margin: 8mm;
+  }
+
+  body {
+    background: white;
+  }
+
+  header,
+  .panel,
+  #status,
+  .instructions {
+    display: none;
+  }
+
+  main {
+    padding: 0;
+    max-width: none;
+  }
+
+  .canvas-container {
+    background: white;
+    padding: 0;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <h1>✦ PAPER DASH STUDIO</h1>
+  <div class="subtitle">
+    Level Editor V3
+  </div>
+</header>
+
+<main>
+
+<div class="panel">
+
+  <div class="toolbar">
+
+    <input
+      id="levelName"
+      type="text"
+      value="Untitled Level"
+      aria-label="Level name"
+    >
+
+    <button id="drawButton" class="active">
+      ✏️ Draw
+    </button>
+
+    <button id="editButton">
+      ↔ Edit
+    </button>
+
+    <button id="undoButton">
+      Undo
+    </button>
+
+    <button id="redoButton">
+      Redo
+    </button>
+
+    <button id="newButton">
+      New
+    </button>
+
+  </div>
+
+  <div class="toolbar">
+
+    <label>
+      Width:
+      <input
+        id="widthSlider"
+        type="range"
+        min="1"
+        max="100"
+        step="1"
+        value="40"
+      >
+      <span id="widthValue">40</span>
+    </label>
+
+    <span id="selectedInfo">
+      New segment width
+    </span>
+
+  </div>
+
+  <div class="toolbar">
+
+    <label>
+      <input type="checkbox" id="snapGrid">
+      Snap
+    </label>
+
+    <label>
+      <input type="checkbox" id="showGrid" checked>
+      Grid
+    </label>
+
+    <button id="saveButton">
+      Save
+    </button>
+
+    <button id="loadButton">
+      Load
+    </button>
+
+    <input
+      id="fileInput"
+      type="file"
+      accept=".json"
+    >
+
+    <button id="exportButton">
+      Export SVG
+    </button>
+
+    <button id="printButton" class="primary">
+      Print
+    </button>
+
+  </div>
+
+</div>
+
+<div class="canvas-container">
+
+<svg
+  id="board"
+  xmlns="http://www.w3.org/2000/svg"
+  viewBox="0 0 1000 650"
+>
+</svg>
+
+</div>
+
+<p id="status"></p>
+
+<p class="instructions">
+<b>Draw:</b> Tap to add points and create segments.
+<br>
+<b>Edit:</b> Tap a line to select it, then adjust its width.
+<br>
+Drag blue circles to move points.
+<br>
+The orange line shows your selected segment.
+<br>
+Every segment keeps its own width.
+</p>
+
+</main>
+
+<script>
+
+const $ = id => document.getElementById(id);
+
+const board = $("board");
+
+const NS = "http://www.w3.org/2000/svg";
+
+let level = {
+  name: "Untitled Level",
+  points: [],
+  widths: []
+};
+
+let mode = "draw";
+let selected = -1;
+let defaultWidth = 40;
+
+let undoStack = [];
+let redoStack = [];
+
+let dragging = -1;
+let dragStart = null;
+
+function clone(value) {
+  return JSON.parse(JSON.stringify(value));
+}
+
+function svg(type, attributes = {}) {
+  const element = document.createElementNS(NS, type);
+
+  for (const key in attributes) {
+    element.setAttribute(key, attributes[key]);
+  }
+
+  return element;
+}
+
+function autosave() {
+  try {
+    localStorage.setItem(
+      "paperdash-v3",
+      JSON.stringify(level)
+    );
+  } catch (error) {}
+}
+
+function commit(previous) {
+
+  if (
+    JSON.stringify(previous) ===
+    JSON.stringify(level)
+  ) return;
+
+  undoStack.push(previous);
+
+  if (undoStack.length > 100) {
+    undoStack.shift();
+  }
+
+  redoStack = [];
+
+  autosave();
+  render();
+}
+
+function setMode(newMode) {
+  mode = newMode;
+  selected = -1;
+
+  $("widthSlider").value = defaultWidth;
+
+  render();
+}
+
+function render() {
+
+  board.innerHTML = "";
+
+  board.appendChild(
+    svg("rect", {
+      width: 1000,
+      height: 650,
+      fill: "white"
+    })
+  );
+
+  // Grid
+  if ($("showGrid").checked) {
+
+    const grid = svg("g", {
+      stroke: "#e7eaf0",
+      "stroke-width": 1
+    });
+
+    for (let x = 25; x < 1000; x += 25) {
+      grid.appendChild(
+        svg("line", {
+          x1: x, y1: 0,
+          x2: x, y2: 650
+        })
+      );
+    }
+
+    for (let y = 25; y < 650; y += 25) {
+      grid.appendChild(
+        svg("line", {
+          x1: 0, y1: y,
+          x2: 1000, y2: y
+        })
+      );
+    }
+
+    board.appendChild(grid);
+  }
+
+  // Draw outer walls
+  for (let i = 0; i < level.widths.length; i++) {
+
+    const a = level.points[i];
+    const b = level.points[i + 1];
+    const width = level.widths[i];
+
+    if (!a || !b) continue;
+
+    const d =
+      `M ${a[0]} ${a[1]} L ${b[0]} ${b[1]}`;
+
+    board.appendChild(
+      svg("path", {
+        d,
+        fill: "none",
+        stroke: "#111827",
+        "stroke-width": width + 6,
+        "stroke-linecap": "round",
+        "stroke-linejoin": "round"
+      })
+    );
+  }
+
+  // Draw playable corridors
+  for (let i = 0; i < level.widths.length; i++) {
+
+    const a = level.points[i];
+    const b = level.points[i + 1];
+    const width = level.widths[i];
+
+    if (!a || !b) continue;
+
+    const d =
+      `M ${a[0]} ${a[1]} L ${b[0]} ${b[1]}`;
+
+    board.appendChild(
+      svg("path", {
+        d,
+        fill: "none",
+        stroke: "white",
+        "stroke-width": width,
+        "stroke-linecap": "round"
+      })
+    );
+  }
+
+  // Selected segment
+  if (
+    mode === "edit" &&
+    selected >= 0 &&
+    selected < level.widths.length
+  ) {
+
+    const a = level.points[selected];
+    const b = level.points[selected + 1];
+
+    board.appendChild(
+      svg("line", {
+        x1: a[0],
+        y1: a[1],
+        x2: b[0],
+        y2: b[1],
+        stroke: "#ff9f43",
+        "stroke-width": 3,
+        "stroke-dasharray": "8 7",
+        "pointer-events": "none"
+      })
+    );
+  }
+
+  // Start and finish markers
+  if (level.points.length > 0) {
+
+    const start = level.points[0];
+
+    board.appendChild(
+      svg("circle", {
+        cx: start[0],
+        cy: start[1],
+        r: 10,
+        fill: "#16b58e",
+        stroke: "black",
+        "stroke-width": 2
+      })
+    );
+
+    if (level.points.length > 1) {
+
+      const finish =
+        level.points[level.points.length - 1];
+
+      board.appendChild(
+        svg("circle", {
+          cx: finish[0],
+          cy: finish[1],
+          r: 10,
+          fill: "#f75c73",
+          stroke: "black",
+          "stroke-width": 2
+        })
+      );
+    }
+  }
+
+  // Edit handles
+  if (mode === "edit") {
+
+    level.points.forEach((point, index) => {
+
+      board.appendChild(
+        svg("circle", {
+          cx: point[0],
+          cy: point[1],
+          r: 9,
+          fill: "#4c83f1",
+          stroke: "white",
+          "stroke-width": 2,
+          "data-point": index
+        })
+      );
+    });
+  }
+
+  $("drawButton").classList.toggle(
+    "active",
+    mode === "draw"
+  );
+
+  $("editButton").classList.toggle(
+    "active",
+    mode === "edit"
+  );
+
+  const currentWidth =
+    selected >= 0
+      ? level.widths[selected]
+      : defaultWidth;
+
+  $("widthValue").textContent = currentWidth;
+
+  $("selectedInfo").textContent =
+    selected >= 0
+      ? "Segment " + (selected + 1)
+      : "New segment width";
+
+  $("status").textContent =
+    level.points.length + " points | " +
+    level.widths.length + " segments | " +
+    mode.toUpperCase() + " mode";
+}
+
+// Get tap/mouse position
+function getPosition(event) {
+
+  const rect = board.getBoundingClientRect();
+
+  let x =
+    (event.clientX - rect.left) *
+    1000 / rect.width;
+
+  let y =
+    (event.clientY - rect.top) *
+    650 / rect.height;
+
+  if ($("snapGrid").checked) {
+    x = Math.round(x / 25) * 25;
+    y = Math.round(y / 25) * 25;
+  }
+
+  x = Math.max(10, Math.min(990, x));
+  y = Math.max(10, Math.min(640, y));
+
+  return [Math.round(x), Math.round(y)];
+}
+
+// Find closest point
+function nearestPoint(position) {
+
+  let closest = -1;
+  let distance = 18 * 18;
+
+  level.points.forEach((point, index) => {
+
+    const dx = point[0] - position[0];
+    const dy = point[1] - position[1];
+
+    const d = dx * dx + dy * dy;
+
+    if (d < distance) {
+      distance = d;
+      closest = index;
+    }
+  });
+
+  return closest;
+}
+
+// Distance from point to segment
+function segmentDistance(p, a, b) {
+
+  const dx = b[0] - a[0];
+  const dy = b[1] - a[1];
+
+  const lengthSquared = dx * dx + dy * dy;
+
+  if (lengthSquared === 0) {
+    return Math.hypot(
+      p[0] - a[0],
+      p[1] - a[1]
+    );
+  }
+
+  let t = (
+    (p[0] - a[0]) * dx +
+    (p[1] - a[1]) * dy
+  ) / lengthSquared;
+
+  t = Math.max(0, Math.min(1, t));
+
+  const x = a[0] + t * dx;
+  const y = a[1] + t * dy;
+
+  return Math.hypot(
+    p[0] - x,
+    p[1] - y
+  );
+}
+
+// Find closest segment
+function nearestSegment(position) {
+
+  let closest = -1;
+  let distance = Infinity;
+
+  for (let i = 0; i < level.widths.length; i++) {
+
+    const d = segmentDistance(
+      position,
+      level.points[i],
+      level.points[i + 1]
+    );
+
+    if (d < distance) {
+      distance = d;
+      closest = i;
+    }
+  }
+
+  return distance <= 25 ? closest : -1;
+}
+
+// Draw or edit
+board.addEventListener("pointerdown", event => {
+
+  const position = getPosition(event);
+
+  if (mode === "draw") {
+
+    const previous = clone(level);
+
+    if (level.points.length > 0) {
+      level.widths.push(defaultWidth);
+    }
+
+    level.points.push(position);
+
+    commit(previous);
+
+  } else {
+
+    dragging = nearestPoint(position);
+
+    if (dragging >= 0) {
+
+      dragStart = clone(level);
+
+      board.setPointerCapture(event.pointerId);
+
+    } else {
+
+      selected = nearestSegment(position);
+
+      if (selected >= 0) {
+        $("widthSlider").value =
+          level.widths[selected];
+      }
+
+      render();
+    }
+  }
+});
+
+board.addEventListener("pointermove", event => {
+
+  if (dragging < 0) return;
+
+  level.points[dragging] = getPosition(event);
+
+  render();
+});
+
+function finishDrag(event) {
+
+  if (dragging < 0) return;
+
+  dragging = -1;
+
+  if (board.hasPointerCapture(event.pointerId)) {
+    board.releasePointerCapture(event.pointerId);
+  }
+
+  commit(dragStart);
+  dragStart = null;
+}
+
+board.addEventListener("pointerup", finishDrag);
+board.addEventListener("pointercancel", finishDrag);
+
+// Change width
+$("widthSlider").addEventListener("input", event => {
+
+  const width = Number(event.target.value);
+
+  if (mode === "edit" && selected >= 0) {
+
+    const previous = clone(level);
+
+    level.widths[selected] = width;
+
+    commit(previous);
+
+  } else {
+
+    defaultWidth = width;
+    render();
+  }
+});
+
+// Modes
+$("drawButton").onclick = () => setMode("draw");
+$("editButton").onclick = () => setMode("edit");
+
+// Undo
+$("undoButton").onclick = () => {
+
+  if (!undoStack.length) return;
+
+  redoStack.push(clone(level));
+  level = undoStack.pop();
+
+  selected = -1;
+  autosave();
+  syncControls();
+  render();
+};
+
+// Redo
+$("redoButton").onclick = () => {
+
+  if (!redoStack.length) return;
+
+  undoStack.push(clone(level));
+  level = redoStack.pop();
+
+  selected = -1;
+  autosave();
+  syncControls();
+  render();
+};
+
+// New level
+$("newButton").onclick = () => {
+
+  if (!confirm("Create a new level?")) return;
+
+  const previous = clone(level);
+
+  level = {
+    name: "Untitled Level",
+    points: [],
+    widths: []
+  };
+
+  selected = -1;
+  syncControls();
+  commit(previous);
+};
+
+// Name
+$("levelName").onchange = () => {
+
+  const previous = clone(level);
+
+  level.name =
+    $("levelName").value.trim() ||
+    "Untitled Level";
+
+  commit(previous);
+};
+
+// Grid
+$("showGrid").onchange = render;
+$("snapGrid").onchange = render;
+
+function syncControls() {
+  $("levelName").value = level.name;
+}
+
+// Download helper
+function download(filename, content, type) {
+
+  const blob = new Blob([content], {type});
+  const url = URL.createObjectURL(blob);
+
+  const link = document.createElement("a");
+
+  link.href = url;
+  link.download = filename;
+  link.click();
+
+  setTimeout(() => {
+    URL.revokeObjectURL(url);
+  }, 2000);
+}
+
+// Save JSON
+$("saveButton").onclick = () => {
+
+  download(
+    "paper-dash-level.json",
+    JSON.stringify(level, null, 2),
+    "application/json"
+  );
+};
+
+// Load JSON
+$("loadButton").onclick = () => {
+  $("fileInput").click();
+};
+
+$("fileInput").onchange = async event => {
+
+  const file = event.target.files[0];
+
+  if (!file) return;
+
+  try {
+
+    const data = JSON.parse(await file.text());
+
+    if (
+      !Array.isArray(data.points) ||
+      !Array.isArray(data.widths) ||
+      data.widths.length !== data.points.length - 1
+    ) {
+      throw new Error("Invalid level");
+    }
+
+    const previous = clone(level);
+
+    level = data;
+
+    selected = -1;
+    syncControls();
+    commit(previous);
+
+  } catch (error) {
+    alert("Could not load level.");
+  }
+
+  event.target.value = "";
+};
+
+// Clean SVG for printing
+function cleanSVG() {
+
+  const oldGrid = $("showGrid").checked;
+  const oldMode = mode;
+  const oldSelected = selected;
+
+  $("showGrid").checked = false;
+  mode = "draw";
+  selected = -1;
+
+  render();
+
+  const copyBoard = board.cloneNode(true);
+
+  copyBoard.setAttribute("width", "1000");
+  copyBoard.setAttribute("height", "650");
+
+  const result =
+    new XMLSerializer().serializeToString(copyBoard);
+
+  $("showGrid").checked = oldGrid;
+  mode = oldMode;
+  selected = oldSelected;
+
+  render();
+
+  return result;
+}
+
+// Export SVG
+$("exportButton").onclick = () => {
+
+  if (level.widths.length === 0) {
+    alert("Create a level first!");
+    return;
+  }
+
+  download(
+    "paper-dash-level.svg",
+    cleanSVG(),
+    "image/svg+xml"
+  );
+};
+
+// Print
+$("printButton").onclick = () => {
+
+  const oldGrid = $("showGrid").checked;
+  const oldMode = mode;
+  const oldSelected = selected;
+
+  $("showGrid").checked = false;
+  mode = "draw";
+  selected = -1;
+
+  render();
+
+  window.print();
+
+  $("showGrid").checked = oldGrid;
+  mode = oldMode;
+  selected = oldSelected;
+
+  render();
+};
+
+// Keyboard shortcuts
+document.addEventListener("keydown", event => {
+
+  if (event.ctrlKey && event.key === "z") {
+    event.preventDefault();
+    $("undoButton").click();
+  }
+
+  if (event.ctrlKey && event.key === "y") {
+    event.preventDefault();
+    $("redoButton").click();
+  }
+});
+
+// Restore saved work
+try {
+
+  const saved =
+    localStorage.getItem("paperdash-v3");
+
+  if (saved) {
+
+    const data = JSON.parse(saved);
+
+    if (
+      Array.isArray(data.points) &&
+      Array.isArray(data.widths)
+    ) {
+      level = data;
+      syncControls();
+    }
+  }
+
+} catch (error) {}
+
+render();
+
+</script>
+
+</body>
+</html>
